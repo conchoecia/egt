@@ -1188,7 +1188,7 @@ def load_calibrated_tree(node_info_file):
     
     return {'lineages': taxid_to_lineage, 'ages': taxid_to_age}
 
-def rbh_files_to_locdf_and_perspchrom(rbh_files, ALGrbhfile, minsig, ALGname, calibrated_tree_data=None) -> (pd.DataFrame, pd.DataFrame):
+def rbh_files_to_locdf_and_perspchrom(rbh_files, ALGrbhfile, minsig, ALGname, calibrated_tree_data=None, cohort_path=None) -> (pd.DataFrame, pd.DataFrame):
     """
     This takes in a list of rbh files and returns two dataframes.
     The RBH files are those that are species against ALGs.
@@ -1229,6 +1229,7 @@ def rbh_files_to_locdf_and_perspchrom(rbh_files, ALGrbhfile, minsig, ALGname, ca
     sample_to_chromnum    = {}
     sample_to_taxidstring = {}
     sample_to_taxid       = {}
+    input_samples = []
     # This is just used later to concatenate all of the results
     entries = []
     for i in range(len(rbh_files)):
@@ -1246,6 +1247,14 @@ def rbh_files_to_locdf_and_perspchrom(rbh_files, ALGrbhfile, minsig, ALGname, ca
         if not re.match(r"^[0-9]*$", str(taxid)):
             raise ValueError("There is a non-numeric character in the taxid string")
         sample_to_taxid[samplename] = int(taxid)
+        if cohort_path is not None:
+            accession = re.search(r"-(GC[AF])_?(\d+\.\d+)$", samplename)
+            input_samples.append({
+                "sample": samplename,
+                "taxid": int(taxid),
+                "accession": "_".join(accession.groups()) if accession else "",
+                "input_rbh": os.path.basename(file),
+            })
     print()
 
     # convert the entries into a dataframe
@@ -1396,6 +1405,14 @@ def rbh_files_to_locdf_and_perspchrom(rbh_files, ALGrbhfile, minsig, ALGname, ca
     # now merge back with the perspchrom dataframe
     perspchrom = pd.merge(perspchrom, resdf, on = "species")
 
+    if cohort_path is not None:
+        cohort = pd.DataFrame.from_records(input_samples)
+        cohort["included"] = cohort["sample"].isin(perspchrom["species"])
+        cohort["reason"] = cohort["included"].map({True: "included in ALG analysis",
+                                                    False: "taxid absent from calibrated tree"})
+        cohort["marker_reference"] = ALGname
+        cohort["minsig"] = minsig
+        cohort.sort_values(["sample", "input_rbh"]).to_csv(cohort_path, sep="\t", index=False)
     return locdf, perspchrom
 
 def assign_colors_to_nodes(graph, root, colors):
@@ -2667,7 +2684,8 @@ def main(argv=None):
         print("    ALG), and ALG colocalization patterns (pairs of ALGs on same scaffold).", file = sys.stderr)
         locdf, perspchrom = rbh_files_to_locdf_and_perspchrom(rbh_files, args.ALG_rbh,
                                                               args.minsig, args.ALGname,
-                                                              calibrated_tree_data=calibrated_tree_data)
+                                                              calibrated_tree_data=calibrated_tree_data,
+                                                              cohort_path="alg_analysis_cohort.tsv")
         # save the locdf and perspchrom to a file
         locdf.to_csv("locdf.tsv", sep = "\t", index = False)
         perspchrom.to_csv("perspchrom.tsv", sep = "\t", index = False)

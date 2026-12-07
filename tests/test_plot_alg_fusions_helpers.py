@@ -378,6 +378,7 @@ def test_rbh_files_to_locdf_and_perspchrom_filters_missing_calibrated_taxa(tmp_p
             0.01,
             "ALG",
             calibrated_tree_data={"lineages": {101: "1;101"}, "ages": {101: 0.5}},
+            cohort_path=tmp_path / "cohort.tsv",
         )
     finally:
         os.chdir(cwd)
@@ -389,6 +390,9 @@ def test_rbh_files_to_locdf_and_perspchrom_filters_missing_calibrated_taxa(tmp_p
     coloc_value = perspchrom[[("A", "B")]].iloc[0, 0]
     assert coloc_value == 1
     assert (tmp_path / "missing_taxa_from_calibrated_tree.txt").exists()
+    membership = pd.read_csv(tmp_path / "cohort.tsv", sep="\t").set_index("taxid")
+    assert set(membership.loc[membership.included].index) == {101}
+    assert list(membership.loc[~membership.included, "reason"]) == ["taxid absent from calibrated tree"]
 
 
 def test_compute_changestring_for_species_and_batch_loading(tmp_path: Path):

@@ -39,7 +39,8 @@ dependencies_path = os.path.join(snakefile_path, "../dependencies/fasta-parser")
 sys.path.insert(1, dependencies_path)
 
 import fasta
-import AnnotateSampleDf as asd
+from egt import annotate_sample_df as asd
+from egt.chromosome_counts import add_counts
 
 configfile: "config.yaml"
 
@@ -625,6 +626,8 @@ rule CompGenome:
 rule make_composite_dataframe:
     input:
         df       = lambda wildcards: dfname_to_filepath[wildcards.dfname],
+        coverage = [config["chrombase_coverage"]] if config.get("chrombase_coverage") else [],
+        karyotypes = [config["external_karyotypes"]] if config.get("external_karyotypes") else [],
         g_stats = ofix + "/measurements/allsamples.genomestats.collated.df",
         r_stats = ofix + "/measurements/allsamples.rbhstats.collated.df",
         p_stats = ofix + "/measurements/allsamples.protstats.collated.df",
@@ -644,6 +647,9 @@ rule make_composite_dataframe:
             compositedf = compositedf.drop(columns=[col for col in compositedf.columns if (col in tempdf.columns) and (col != "sample")])
             # merge on the sample column
             compositedf = compositedf.merge(tempdf, left_on="sample", right_on="sample", how="left")
+        coverage = pd.read_csv(input.coverage[0], sep="\t") if input.coverage else None
+        karyotypes = pd.read_csv(input.karyotypes[0], sep="\t") if input.karyotypes else None
+        compositedf = add_counts(compositedf, coverage, karyotypes)
         compositedf.to_csv(output.df, sep="\t", index=True)
 
 rule pdf:

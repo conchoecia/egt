@@ -1020,8 +1020,10 @@ def sampleToRbhFileDict_to_sample_matrix(sampleToRbhFileDict, ALGname,
         # now we need to add the genome size, number of chromosomes, and the filename
         # The genome size is the maximum value of each of the summed {thissample}_pos columns when grouped by {thissample}_scaf
         taxid_dict["genome_size"] = df.groupby(f"{thissample}_scaf").max().sum()[f"{thissample}_pos"]
-        # The number of chromosomes is the number of unique {thissample}_scaf values
-        taxid_dict["number_of_chromosomes"] = df[f"{thissample}_scaf"].nunique()
+        # Count retained records that have a marker in this table.
+        # Keep the historical field for callers reading older tables.
+        taxid_dict["marker_bearing_records"] = df[f"{thissample}_scaf"].nunique()
+        taxid_dict["number_of_chromosomes"] = taxid_dict["marker_bearing_records"]
         taxid_dict["rbh_filepath"] = rbhfile
         taxid_dict["rbh_filepath_abs"] = os.path.abspath(rbhfile)
         taxid_dict["rbh_filename"] = os.path.basename(rbhfile)
@@ -1085,7 +1087,8 @@ def rbh_directory_to_distance_matrix(rbh_directory, ALGname, unannotated_color =
           - #NOT YET annotation_method: This shows what method was used to annotate the sample, for example "BCnSSimakov2022_protmap" or "NCBI/Existing"
           - genome_size: This is the size of the genome in base pairs.
           - #NOT YET gc_content: This is the GC content of the genome. This is expressed as a value from 0 to 1.
-          - number_of_chromosomes: The haploid number of chromosomes that this species has.
+          - marker_bearing_records: Distinct FASTA target records represented by markers.
+          - number_of_chromosomes: Legacy alias for marker_bearing_records.
           - rbh_filepath: The filepath, as provided, of the rbh file that was used to generate this information.
           - rbh_filepath_abs: The filepath, resolved, of the rbh file that was used to generate this information.
           - rbh_filename: The filename of the rbh file that was used to generate this information.
@@ -1162,8 +1165,10 @@ def rbh_directory_to_distance_matrix(rbh_directory, ALGname, unannotated_color =
         # now we need to add the genome size, number of chromosomes, and the filename
         # The genome size is the maximum value of each of the summed {thissample}_pos columns when grouped by {thissample}_scaf
         taxid_dict["genome_size"] = df.groupby(f"{thissample}_scaf").max().sum()[f"{thissample}_pos"]
-        # The number of chromosomes is the number of unique {thissample}_scaf values
-        taxid_dict["number_of_chromosomes"] = df[f"{thissample}_scaf"].nunique()
+        # Count retained records that have a marker in this table.
+        # Keep the historical field for callers reading older tables.
+        taxid_dict["marker_bearing_records"] = df[f"{thissample}_scaf"].nunique()
+        taxid_dict["number_of_chromosomes"] = taxid_dict["marker_bearing_records"]
         taxid_dict["rbh_filepath"] = rbhfile
         taxid_dict["rbh_filepath_abs"] = os.path.abspath(rbhfile)
         taxid_dict["rbh_filename"] = os.path.basename(rbhfile)
