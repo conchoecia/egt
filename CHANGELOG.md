@@ -11,6 +11,7 @@ Pull requests should append entries to `[Unreleased]` under the appropriate sect
 ## [0.2.6] - 2026-08-28
 
 ### Added
+- `egt alg-fusions` writes `alg_analysis_cohort.tsv` when computing from marker tables. It records every input sample, its accession.version when present in the sample name, taxid, reference, significance threshold, and the calibrated-tree inclusion decision. Reusing existing `perspchrom.tsv` and `locdf.tsv` preserves the original run’s membership evidence.
 - Sample tables distinguish marker-bearing records, retained FASTA records, assembly-supported chromosomes and optional sourced karyotypes. The annotation workflow accepts `chrombase_coverage` and `external_karyotypes` TSV paths.
 - `egt phylotreeumap mlt-matrix` — new subcommand exposing `topoumap_genmatrix()`: averages the genome-by-locus-pair distance matrix (from `combine-distances`) into the MLT locus-by-locus matrix that `mgt-mlt-umap` consumes in MLT mode. Previously this stage was only reachable through the Snakemake workflows, so the MLT arm of the pipeline could not be run stage-by-stage from the CLI.
 
