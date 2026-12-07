@@ -220,60 +220,10 @@ def gen_annotation_stats(sampleproteinfilepath, algrbhfilepath, outfilepath):
         f.write(f"from_rbh: {from_rbh}\n")
 
 def gen_genome_stats(genomefilepath, outfilepath):
-    """
-    This generates statistics about a genome assembly.
-    The stats that are output are:
-     - the number of scaffolds
-     - the GC content
-     - the genome size
-     - the median scaffold length
-     - the mean scaffold length
-     - scaffold N50
-     - longest scaffold
-     - smallest scaffold
-     - percent Ns
+    """Count gaps as runs of at least ten Ns. GC is G+C / all retained bases."""
+    from egt.fasta_stats import write_stats
+    write_stats(genomefilepath, outfilepath)
 
-    The parameters are:
-      - genomefilepath: The path to the genome fasta file
-      - outfilepath: The path to the output file
-    The output:
-      - a key: value text file with the above fields.
-    """
-    entries= []
-    for record in fasta.parse(genomefilepath):
-        entries.append({"scafname": record.id,
-                        "scaflen" : len(record.seq),
-                        "gc" : (record.seq.count("G") + record.seq.count("C")) / len(record.seq),
-                        "Ns" : record.seq.count("N"),
-                        # gaps are the number of sequential Ns of length 10 or more
-                        "num_gaps": len(record.seq.upper().split("NNNNNNNNNN")) - 1})
-
-    # make a dataframe from the entries
-    df = pd.DataFrame(entries)
-
-    num_scaffolds = len(df)
-    GC_content = df["gc"].mean()
-    genome_size = df["scaflen"].sum()
-    median_scaffold_length = df["scaflen"].median()
-    mean_scaffold_length = df["scaflen"].mean()
-    scaffold_N50 = df["scaflen"].sort_values(ascending=False).cumsum().searchsorted(genome_size/2)
-    longest_scaffold  = df["scaflen"].max()
-    smallest_scaffold = df["scaflen"].min()
-    fraction_Ns = df["Ns"].sum() / genome_size
-    number_of_gaps = df["num_gaps"].sum()
-    # print all of these fields to a text file in the format:
-    # field: value
-    with open(outfilepath, "w") as f:
-        f.write(f"num_scaffolds: {num_scaffolds}\n")
-        f.write(f"GC_content: {GC_content}\n")
-        f.write(f"genome_size: {genome_size}\n")
-        f.write(f"median_scaffold_length: {median_scaffold_length}\n")
-        f.write(f"mean_scaffold_length: {mean_scaffold_length}\n")
-        f.write(f"scaffold_N50: {scaffold_N50}\n")
-        f.write(f"longest_scaffold: {longest_scaffold}\n")
-        f.write(f"smallest_scaffold: {smallest_scaffold}\n")
-        f.write(f"fraction_Ns: {fraction_Ns}\n")
-        f.write(f"number_of_gaps: {number_of_gaps}\n")
 
 def stats_filepath_to_dict(stats_filepath):
     """

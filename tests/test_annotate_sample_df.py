@@ -116,16 +116,10 @@ def test_data_availability_validation_and_multiple_local_accessions(tmp_path: Pa
 
 
 def test_gen_genome_stats_and_plot_decay(monkeypatch, tmp_path: Path):
-    monkeypatch.setattr(
-        asd.fasta,
-        "parse",
-        lambda _path: [
-            FakeRecord("scaf1", "ATGCNNNNNNNNNNAT"),
-            FakeRecord("scaf2", "GGCC"),
-        ],
-    )
+    genome = tmp_path / "genome.fa"
+    genome.write_text(">scaf1\nATGCNNNNNNNNNNAT\n>scaf2\nGGCC\n")
     out = tmp_path / "genome_stats.txt"
-    asd.gen_genome_stats("genome.fa", str(out))
+    asd.gen_genome_stats(genome, out)
     parsed = asd.stats_filepath_to_dict(out)
     assert parsed["num_scaffolds"] == 2
     assert parsed["number_of_gaps"] == 1
