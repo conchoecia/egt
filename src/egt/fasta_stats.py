@@ -50,13 +50,23 @@ def fasta_statistics(path, block_size=4 * 1024 * 1024):
         raise ValueError(f"No sequence bases in {path}")
     lengths.sort(reverse=True)
     index = bisect_left(list(accumulate(lengths)), (total + 1) // 2)
-    return dict(num_scaffolds=len(lengths), GC_content=gc / total, genome_size=total,
-                median_scaffold_length=statistics.median(lengths),
-                mean_scaffold_length=total / len(lengths), scaffold_N50=lengths[index],
-                scaffold_L50=index + 1, longest_scaffold=lengths[0],
-                smallest_scaffold=lengths[-1], fraction_Ns=ns / total, number_of_gaps=gaps)
+    return dict(
+        num_scaffolds=len(lengths),
+        GC_content=gc / total,
+        genome_size=total,
+        median_scaffold_length=statistics.median(lengths),
+        mean_scaffold_length=total / len(lengths),
+        scaffold_N50=lengths[index],
+        scaffold_L50=index + 1,
+        longest_scaffold=lengths[0],
+        smallest_scaffold=lengths[-1],
+        fraction_Ns=ns / total,
+        number_of_gaps=gaps,
+    )
 
 
 def write_stats(genome, output):
     values = fasta_statistics(genome)
-    Path(output).write_text("".join(f"{key}: {value}\n" for key, value in values.items()))
+    Path(output).write_text(
+        "".join(f"{key}: {value}\n" for key, value in values.items())
+    )
